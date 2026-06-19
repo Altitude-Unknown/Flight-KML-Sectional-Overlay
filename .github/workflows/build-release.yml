@@ -87,5 +87,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ inputs.tag }}" release-assets/*/*.zip \
+            --repo "${{ github.repository }}" \
+            --target "${{ github.sha }}" \
             --title "Flight KML Sectional Overlay ${{ inputs.tag }}" \
             --notes "Desktop builds for the Flight KML Sectional Overlay app. Download the macOS ZIP for Mac or the Windows ZIP for Windows."
