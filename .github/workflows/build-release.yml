@@ -59,6 +59,14 @@ jobs:
           security import "$CERTIFICATE_PATH" -P "$MACOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
           security list-keychain -d user -s "$KEYCHAIN_PATH"
           security set-key-partition-list -S apple-tool:,apple: -s -k "$MACOS_KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          DETECTED_SIGNING_IDENTITY="$(security find-identity -v -p codesigning "$KEYCHAIN_PATH" | sed -n 's/.*"\(Developer ID Application:.*\)"/\1/p' | head -n 1)"
+          if [ -n "$DETECTED_SIGNING_IDENTITY" ]; then
+            echo "Found Developer ID Application signing identity."
+            echo "DETECTED_SIGNING_IDENTITY=$DETECTED_SIGNING_IDENTITY" >> "$GITHUB_ENV"
+            echo "SIGNING_KEYCHAIN_PATH=$KEYCHAIN_PATH" >> "$GITHUB_ENV"
+          else
+            echo "No Developer ID Application signing identity was found in the imported certificate."
+          fi
 
       - name: Build, sign, and notarize macOS app
         env:
@@ -76,9 +84,22 @@ jobs:
             --collect-all matplotlib \
             "$SCRIPT_NAME"
 
-          if [ -n "$APPLE_DEVELOPER_ID_APPLICATION" ]; then
-            codesign --force --deep --options runtime --timestamp --sign "$APPLE_DEVELOPER_ID_APPLICATION" "dist/$APP_NAME.app"
+          SIGNING_IDENTITY="$APPLE_DEVELOPER_ID_APPLICATION"
+          if [ -n "$SIGNING_IDENTITY" ] && [ -n "$SIGNING_KEYCHAIN_PATH" ]; then
+            if ! security find-identity -v -p codesigning "$SIGNING_KEYCHAIN_PATH" | grep -Fq "$SIGNING_IDENTITY"; then
+              echo "Configured signing identity was not found in the imported keychain; using detected identity."
+              SIGNING_IDENTITY="$DETECTED_SIGNING_IDENTITY"
+            fi
+          fi
+
+          if [ -z "$SIGNING_IDENTITY" ] && [ -n "$DETECTED_SIGNING_IDENTITY" ]; then
+            SIGNING_IDENTITY="$DETECTED_SIGNING_IDENTITY"
+          fi
+
+          if [ -n "$SIGNING_IDENTITY" ]; then
+            codesign --force --deep --options runtime --timestamp --sign "$SIGNING_IDENTITY" "dist/$APP_NAME.app"
           else
+            echo "No Developer ID signing identity available; using ad-hoc signing."
             codesign --force --deep --sign - "dist/$APP_NAME.app"
           fi
 
