@@ -6,6 +6,7 @@ from __future__ import annotations
 import threading
 import tkinter as tk
 import subprocess
+import sys
 import zipfile
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
@@ -23,12 +24,22 @@ def safe_chart_dir_name(label: str) -> str:
     return "".join(ch if ch.isalnum() else "_" for ch in label).strip("_")
 
 
+def user_chart_cache_root() -> Path:
+    """Return a user-writable folder for downloaded FAA chart files."""
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Flight KML Sectional Overlay" / "charts"
+    if sys.platform == "win32":
+        local_app_data = Path.home() / "AppData" / "Local"
+        return local_app_data / "Flight KML Sectional Overlay" / "charts"
+    return Path.home() / ".flight-kml-sectional-overlay" / "charts"
+
+
 def download_and_find_geotiff(label: str, url: str) -> Path:
     return download_and_find_geotiff_with_progress(label, url)
 
 
 def download_and_find_geotiff_with_progress(label: str, url: str, progress_callback=None) -> Path:
-    cache_dir = Path(__file__).resolve().parent / "charts" / safe_chart_dir_name(label)
+    cache_dir = user_chart_cache_root() / safe_chart_dir_name(label)
     cache_dir.mkdir(parents=True, exist_ok=True)
 
     existing = sorted(cache_dir.glob("*.tif")) + sorted(cache_dir.glob("*.tiff"))
