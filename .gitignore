@@ -1,0 +1,16 @@
+# Downloaded FAA chart cache
+charts/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# macOS
+.DS_Store
+
+# Generated map exports
+*.overlay.png
+*.overlay.pdf
