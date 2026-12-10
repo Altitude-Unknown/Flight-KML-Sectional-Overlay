@@ -102,9 +102,19 @@ def download_with_curl(url: str, out_path: Path, progress_callback=None) -> None
 
 
 class SectionalOverlayApp(tk.Tk):
+    def _install_app_icon(self):
+        # Window and taskbar icon; the packaged app's file icon is set at build time.
+        base = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent))
+        try:
+            self._app_icon = tk.PhotoImage(file=str(base / "assets" / "icons" / "app_icon.png"))
+            self.iconphoto(True, self._app_icon)
+        except Exception:
+            pass  # an icon is nice to have; never stop the app over it
+
     def __init__(self) -> None:
         super().__init__()
         self.title("Flight KML Sectional Overlay")
+        self._install_app_icon()
         self.geometry("780x430")
 
         self.chart_var = tk.StringVar()

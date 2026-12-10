@@ -79,6 +79,8 @@ jobs:
             --noconfirm \
             --windowed \
             --name "$APP_NAME" \
+            --icon assets/icons/app_icon.icns \
+            --add-data "assets/icons/app_icon.png:assets/icons" \
             --collect-all rasterio \
             --collect-all pyproj \
             --collect-all matplotlib \
@@ -137,6 +139,8 @@ jobs:
             --onefile `
             --windowed `
             --name "FlightKMLSectionalOverlay" `
+            --icon assets/icons/app_icon.ico `
+            --add-data "assets/icons/app_icon.png;assets/icons" `
             --collect-all rasterio `
             --collect-all pyproj `
             --collect-all matplotlib `
